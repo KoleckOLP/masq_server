@@ -8,6 +8,8 @@ def run_the_game():
     print("CLIENT: Game was called.")
 
 def change_url_in_ram(local_ip):  # local_ip
+    """Patch memory contents, replace `http://alteraction.com/cgi-bin/` with `http://LOCAL_IP/cgi-bin/` - NOTE hard coded 31 byte length due to patching existing binary
+    """
     sleep(0.5) # this is perfect on a fast machine
     while True:
         try:
@@ -62,18 +64,24 @@ def change_url_in_ram(local_ip):  # local_ip
 
             value_at_final_address = pm.read_bytes(final_address, 31)
 
-            # print(hex(final_address), value_at_final_address)
+            print(hex(final_address), value_at_final_address)
+            print('value_at_final_address %r' % (value_at_final_address,))
 
-            formatted_ip = '.'.join([i.zfill(3) for i in local_ip.split('.')])
+            formatted_ip = '.'.join([i.zfill(3) for i in local_ip.split('.')])  # ends up with leading zeros!?
+            formatted_ip = 'localhost' ## TODO port number...
 
             new_url = b'http://'+bytes(formatted_ip, 'ascii')+b'/cgi-bin/'
+            print('new_url %r' % (new_url,))
+            while len(new_url) < 31:
+                new_url += b'\x00'
+            print('new_url %r' % (new_url,))
 
             pm.write_bytes(final_address, new_url, 31)
 
             value_final_after_change = pm.read_bytes(final_address, 31)
 
             # print(hex(final_address), value_final_after_change)
-            
+
             print("CLIENT: Server URL was injected in the game successfully.")
             break
         except Exception as e:
